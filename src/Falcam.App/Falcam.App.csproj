@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>FalCam</AssemblyName>
+    <RootNamespace>Falcam.App</RootNamespace>
+    <Product>FalCam</Product>
+    <Description>TopGun views for Falcon BMS</Description>
+    <AssemblyTitle>FalCam</AssemblyTitle>
+    <ApplicationIcon>Falcam.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\NOTICES.md" LogicalName="NOTICES.md" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" />
+    <EmbeddedResource Include="Included\*.jpg" LogicalName="Included/%(Filename)" />
+    <Resource Include="Falcam.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Falcam.Rendering\Falcam.Rendering.csproj" />
+    <InternalsVisibleTo Include="Falcam.App.Tests" />
+    <InternalsVisibleTo Include="Falcam.Drive" />
+  </ItemGroup>
+</Project>

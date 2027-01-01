@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Falcam.Core.Tests" />
+    <InternalsVisibleTo Include="FalCam" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Library/SyntaxViews.txt" LogicalName="SyntaxViews.txt" />
+  </ItemGroup>
+</Project>
