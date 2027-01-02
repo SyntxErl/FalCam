@@ -117,6 +117,7 @@ public sealed partial class MainWindow : Window
         Content = Build();
 
         _scene.SlotClicked += i => _state.SelectSlot(i);
+        _scene.Broke += e => App.Note(_state.UserFolder, e);
         _scene.SlotDoubleClicked += i => BeginSlotEdit(i, aim: false);
         _scene.StationClicked += i => _setup.ChooseStation(i);
         _scene.EditSelectedWanted += () => { if (_state.SelectedSlot is int i) BeginSlotEdit(i, aim: true); };

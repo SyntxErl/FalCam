@@ -36,7 +36,7 @@ public sealed class SceneView : Grid
     private readonly PerspectiveCamera _camera = new();
     private readonly GroupModel3D _aircraft = new(), _wireframes = new(), _smallAircraft = new(), _load = new(), _smallLoad = new();
     private readonly PerspectiveCamera _smallCamera = new();
-    private readonly Viewport3DX _small;
+    private readonly SceneViewport _small;
     private readonly WireframeModel[] _slotLines = [new(), new(), new(), new()];
     private readonly WireframeModel _ghostLines = new();
     private readonly Canvas _labels = new() { IsHitTestVisible = false, ClipToBounds = true };
@@ -69,13 +69,15 @@ public sealed class SceneView : Grid
         Background = new SolidColorBrush(Color.FromRgb(24, 24, 24));
         Focusable = true;
         FocusVisualStyle = null;
-        var effects = new DefaultEffectsManager();
+        IEffectsManager effects = SceneViewport.NewEffects();
         Viewport = NewViewport(effects, _camera);
+        Viewport.RenderExceptionOccurred += (_, e) => { e.Handled = true; Fail(e.Exception); };
         Viewport.Items.Add(_aircraft);
         Viewport.Items.Add(_load);
 
         // Small pictures are drawn in a viewport of their own that nobody sees, so the main one is left alone.
         _small = NewViewport(effects, _smallCamera);
+        _small.RenderExceptionOccurred += (_, e) => { e.Handled = true; Fail(e.Exception); };
         (_small.Width, _small.Height) = (PictureWidth, PictureWidth / _aspect);
         _small.Items.Add(_smallAircraft);
         _small.Items.Add(_smallLoad);
@@ -110,7 +112,7 @@ public sealed class SceneView : Grid
         Unloaded += OnUnloaded;
     }
 
-    internal Viewport3DX Viewport { get; }
+    internal SceneViewport Viewport { get; }
 
     /// <summary>Makes small pictures of views on the aircraft that is shown.</summary>
     internal ThumbnailMaker Pictures { get; }
@@ -356,9 +358,19 @@ public sealed class SceneView : Grid
         Changed?.Invoke();
     }
 
-    private static Viewport3DX NewViewport(IEffectsManager effects, PerspectiveCamera camera)
+    /// <summary>Raised when the 3D view broke down, with the reason.</summary>
+    internal event Action<Exception>? Broke;
+
+    /// <summary>Says so in a sentence. The 3D library would fill the picture with its own code.</summary>
+    private void Fail(Exception e)
     {
-        var v = new Viewport3DX
+        Viewport.MessageText = $"{App.WhyNot3D(e)}\n\nThe details are in errors.txt in the data folder (Options).";
+        Broke?.Invoke(e);
+    }
+
+    private static SceneViewport NewViewport(IEffectsManager effects, PerspectiveCamera camera)
+    {
+        var v = new SceneViewport
         {
             EffectsManager = effects, Camera = camera, BackgroundColor = Color.FromRgb(112, 118, 124),
             MSAA = MSAALevel.Four, FXAALevel = FXAALevel.None, IsShadowMappingEnabled = false, Focusable = false,
@@ -383,7 +395,7 @@ public sealed class SceneView : Grid
         }
         ViewCamera.Apply(_smallCamera, CameraMath.AsDrawn(pose));
         _small.InvalidateRender();
-        var picture = _small.RenderBitmap() ?? throw new InvalidOperationException("The renderer gave no picture.");
+        var picture = _small.Picture() ?? throw new InvalidOperationException("The renderer gave no picture.");
         picture.Freeze();
         return picture;
     }

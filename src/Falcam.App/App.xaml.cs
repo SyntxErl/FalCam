@@ -38,11 +38,13 @@ public partial class App : Application
     }
 
     /// <summary>Why the 3D view cannot start. The engine's own words are for whoever is asked for help.</summary>
-    internal static string WhyNot3D(Exception e)
+    /// <param name="e">What was thrown.</param>
+    /// <param name="wine">Whether FalCam runs on Linux.</param>
+    internal static string WhyNot3D(Exception e, bool? wine = null)
     {
         string why = e.GetBaseException().Message;
         bool graphics = why.Contains("HRESULT", StringComparison.Ordinal) || e.GetBaseException().GetType().Namespace?.StartsWith("SharpDX", StringComparison.Ordinal) == true;
-        return $"{(graphics ? "FalCam needs a graphics card with Direct3D 11. The 3D view could not start." : "FalCam could not start.")}\n\n{why}";
+        return $"{(graphics && (wine ?? Rendering.Wine.IsHere) ? "The 3D view could not start under Wine." : graphics ? "FalCam needs a graphics card with Direct3D 11. The 3D view could not start." : "FalCam could not start.")}\n\n{why}";
     }
 
     private void OnStartup(object sender, StartupEventArgs e)
@@ -90,13 +92,19 @@ public partial class App : Application
             window?.Scene.LetGo();
         }
         catch (Exception e) when (e is not OutOfMemoryException) { }
+        Note(folder, error);
+        return kept;
+    }
+
+    /// <summary>Keeps an error whole for whoever is asked for help.</summary>
+    internal static void Note(string folder, Exception error)
+    {
         try
         {
             Directory.CreateDirectory(folder);
-            File.AppendAllText(Path.Combine(folder, "errors.txt"), $"{DateTime.Now:u} FalCam {Version}\n{error}\n\n");
+            File.AppendAllText(Path.Combine(folder, "errors.txt"), $"{DateTime.Now:u} FalCam {Version}{(Rendering.Wine.IsHere ? " under Wine" : "")}\n{error}\n\n");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return kept;
     }
 
     /// <summary>A mistake in FalCam ends it, but not the user's work: changes are kept for the next start.</summary>

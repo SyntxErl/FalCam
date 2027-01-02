@@ -27,6 +27,7 @@ public class StartTests
         string said = App.WhyNot3D(new InvalidOperationException("outer", new InvalidOperationException("HRESULT: [0x887A0004]")));
         Assert.StartsWith("FalCam needs a graphics card with Direct3D 11.", said);
         Assert.Contains("0x887A0004", said);
+        Assert.StartsWith("The 3D view could not start under Wine.\n\nHRESULT", App.WhyNot3D(new InvalidOperationException("HRESULT: [0x80004001]"), wine: true));
         Assert.Equal("FalCam could not start.\n\nNo such font.", App.WhyNot3D(new InvalidOperationException("No such font.")));
     }
 
